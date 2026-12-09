@@ -1,32 +1,14 @@
-/*
-  Fire Detection and Alarm System - NodeMCU ESP8266 Wi-Fi Bridge
-  Board: NodeMCU 1.0 (ESP-12E Module)
-
-  What it does
-  - Receives lines from the Uno on D6 (RX) and sends commands back on D5 (TX) at 9600 baud
-  - "S,temp,hum,smoke,flame,alarm,pump,state" -> POST to INGEST_URL every ~2 s
-  - "E,RESET,BUTTON" -> POST reset=1 to INGEST_URL
-  - Reads JSON response from ingest.php; if "command":"RESET", sends "RESET" to Uno
-
-  Wiring
-  - NodeMCU D6 (RX) <- 1k/2k divider <- Uno D11
-  - NodeMCU D5 (TX) ------------------> Uno D12
-  - NodeMCU VIN -> 5V rail, G -> common GND rail
-*/
-
 #include <ESP8266WiFi.h>
 #include <ESP8266HTTPClient.h>
 #include <WiFiClient.h>
 #include <SoftwareSerial.h>
 
-// ---------------- Configuration ----------------
 const char* WIFI_SSID   = "GOJO";
 const char* WIFI_PASS   = "123456789";
 const char* INGEST_URL  = "http://10.230.111.202/fire_alarm_cms/api/ingest.php";
 const char* DEVICE_CODE = "ARD-NODE-01";
-// -----------------------------------------------
 
-SoftwareSerial uno(D6, D5);  // RX, TX
+SoftwareSerial uno(D6, D5);
 
 String rxLine;
 unsigned long lastWifiTry = 0;
@@ -126,7 +108,6 @@ void handleLine(const String &line) {
   if (n == 0) return;
 
   if (p[0] == "S" && n >= 8) {
-    // Format from Uno: S,temperature,humidity,smoke,flame,alarm,pump,state
     String body = "device_code=" + urlEncode(DEVICE_CODE) +
                   "&temperature=" + urlEncode(p[1]) +
                   "&humidity=" + urlEncode(p[2]) +
