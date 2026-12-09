@@ -1,0 +1,64 @@
+FIRE ALARM CMS - CLASSMATE (GOJO) HOTSPOT SETUP AND TROUBLESHOOTING GUIDE
+===========================================================================
+
+Hotspot credentials (already saved in fire_alarm_nodemcu.ino):
+- WIFI_SSID: GOJO
+- WIFI_PASS: 123456789
+- Sketch file: C:\xampp\htdocs\fire_alarm_cms\arduino\fire_alarm_nodemcu\fire_alarm_nodemcu.ino
+
+Step 1: Turn on classmate's hotspot (GOJO)
+- Set SSID to GOJO, password to 123456789, and Wi-Fi band to 2.4 GHz.
+- On iPhone, turn on Maximize Compatibility (forces 2.4 GHz). Mobile data can stay off.
+- Troubleshooting: If NodeMCU never sees GOJO later, the hotspot is on 5 GHz. Switch it to 2.4 GHz.
+
+Step 2: Connect laptop to GOJO and start XAMPP
+- Connect laptop Wi-Fi to GOJO and set the Windows network profile to Private.
+- Open XAMPP Control Panel and start Apache and MySQL (both must show green).
+
+Step 3: Get laptop IPv4 address
+- Open PowerShell or Command Prompt and run: ipconfig
+- Copy the IPv4 Address under "Wireless LAN adapter Wi-Fi" (never use localhost, 127.0.0.1, or 192.168.137.1).
+
+Step 4: Test connection from classmate's phone
+- On the classmate's phone browser, open: http://<LAPTOP_IPV4>/fire_alarm_cms/api/live_status.php
+- Confirm the page returns JSON starting with {"ok":true,...}.
+- Troubleshooting: If it times out, confirm Apache is running, <LAPTOP_IPV4> is correct, and allow port 80 by running PowerShell as Administrator:
+  New-NetFirewallRule -DisplayName "XAMPP Apache HTTP 80" -Direction Inbound -Protocol TCP -LocalPort 80 -Action Allow
+
+Step 5: Connect NodeMCU via USB
+- Plug a data micro-USB cable from the laptop to the NodeMCU.
+- Keep Uno D11 -> 1k/2k divider -> NodeMCU D6, NodeMCU D5 -> Uno D12, and common GND wired.
+- Troubleshooting: If no COM port appears in Arduino IDE, switch to a data USB cable (not charge-only) or replug the cable.
+
+Step 6: Update INGEST_URL in Arduino IDE
+- Open C:\xampp\htdocs\fire_alarm_cms\arduino\fire_alarm_nodemcu\fire_alarm_nodemcu.ino.
+- Confirm WIFI_SSID is "GOJO" and WIFI_PASS is "123456789".
+- Replace 10.230.111.202 in INGEST_URL with <LAPTOP_IPV4>, keeping /fire_alarm_cms/api/ingest.php at the end.
+
+Step 7: Upload to NodeMCU
+- Select Tools > Board > NodeMCU 1.0 (ESP-12E Module) and the active COM port.
+- Click Upload.
+- Troubleshooting: If upload fails (port busy or access denied), close Serial Monitor, unplug and replug USB, and upload again.
+
+Step 8: Verify in Serial Monitor (115200 baud)
+- Open Serial Monitor and set baud rate to 115200 (Uno uses 9600).
+- Confirm output prints "Connected, IP: ...", "From Uno: S,...", and "POST ingest.php -> 200" every 2 seconds.
+- Troubleshooting:
+  * Garbled text: Change Serial Monitor baud rate to 115200.
+  * "Wi-Fi not connected yet" or "POST ingest.php skipped": Hotspot is 5 GHz or GOJO / 123456789 has a typo.
+  * "POST ingest.php -> -1": Wrong <LAPTOP_IPV4> in INGEST_URL, Apache stopped, or firewall blocked port 80.
+  * "POST ingest.php -> -11": 3 second timeout exceeded (MySQL hung/stopped or weak Wi-Fi signal).
+  * "POST ingest.php -> 404": Typo in /fire_alarm_cms/api/ingest.php.
+  * "POST ingest.php -> 500": MySQL stopped or fire_alarm_cms database was not imported from database/schema.sql.
+  * No "From Uno:" lines: Check Uno D11 -> 1k/2k divider -> NodeMCU D6 and common GND.
+
+Step 9: Open CMS and finish warmup
+- Open http://localhost/fire_alarm_cms/dashboard.php in the laptop browser (sign in with admin / admin123 if prompted).
+- Wait 60 seconds for MQ-2 warmup until the Uno green LED (D13) turns solid.
+- If warmup triggered a false alert once the green LED is solid, click Reset alarm in the CMS top bar.
+
+Step 10: Run demo tests (keep > 30 s cooldown)
+- After every alarm test, click Reset alarm (or hold physical button D8 for 0.3 seconds) and wait more than 30 seconds before the next test (auto_incident_cooldown_sec = 30).
+- Troubleshooting: If CMS Reset alarm does not stop the Uno siren, check NodeMCU D5 -> Uno D12, common GND, and confirm Serial Monitor prints "CMS asked for RESET".
+- For flame tests, hold a lit lighter ~30 cm from Flame 1 or Flame 2 for 5 seconds.
+- Note: CMS Trigger test and Test alarm buttons test the browser banner and browser siren only, not hardware.

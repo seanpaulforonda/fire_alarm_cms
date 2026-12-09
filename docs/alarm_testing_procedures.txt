@@ -1,0 +1,59 @@
+FIRE ALARM CMS - SMOKE, TEMPERATURE, AND FLAME TESTING PROCEDURES
+==================================================================
+
+Before Testing (Baseline)
+-------------------------
+1. Power the Arduino Uno and NodeMCU, then open http://localhost/fire_alarm_cms/dashboard.php (login: admin / admin123).
+2. Wait 60 seconds for the MQ-2 smoke sensor warmup until the Uno green LED (D13) stops blinking and stays solid.
+3. Confirm normal baseline:
+   - Hardware: Green LED solid, yellow and red LEDs off, piezo and AD16 siren silent.
+   - CMS Dashboard: Device ARD-NODE-01 shows Online under Devices, and live sensor readings update every ~2 seconds.
+   - If warmup spike triggered an alert, click Reset alarm in the CMS top bar once the green LED is solid, then wait more than 30 seconds.
+
+Test 1: Smoke Alarm (MQ-2 on A0)
+--------------------------------
+1. Trigger warning (200 to 399): Hold a blown-out match, incense, or unlit lighter gas briefly near the MQ-2 until smoke reads 200 to 399.
+   - Expected: Yellow LED (D5) turns on and piezo beeps; CMS Dashboard shows warning flag on Smoke (MQ-2).
+2. Trigger alarm (>= 400): Keep smoke near the MQ-2 until reading reaches 400 or higher.
+   - Expected: Red LED (D6), piezo, and AD16 12V siren turn on; CMS displays the red "Fire alarm active" banner, sounds the browser siren, and Fire Incidents logs a smoke incident.
+3. Clear and reset:
+   - Fan smoke away until MQ-2 drops below 200.
+   - Click Reset alarm in the CMS top bar or alert banner (click Mute siren first if needed).
+   - Expected: AD16 stops, LCD shows "Reset: CMS", and Alarm Logs records RESET WEB.
+4. Wait more than 30 seconds before starting Test 2 (auto_incident_cooldown_sec = 30).
+
+Test 2: Temperature Alarm (DHT22 on D4)
+---------------------------------------
+1. Trigger warning (>= 35.0 C or +2.0 C rise in ~18 to 20 s): Blow warm air from a hairdryer or hold warm lighter heat safely below the DHT22 (do not melt plastic) until temperature reaches 35.0 C or higher.
+   - Expected: Yellow LED (D5) turns on; CMS Temperature page shows a warning flag.
+2. Trigger alarm (>= 40.0 C): Keep gentle heat on the DHT22 until reading reaches 40.0 C or higher.
+   - Expected: Red LED (D6), piezo, and AD16 12V siren turn on; CMS displays the "Fire alarm active" banner and Fire Incidents logs a temperature incident.
+3. Clear and reset:
+   - Remove heat and fan the DHT22 until temperature drops below 35.0 C.
+   - Click Reset alarm in the CMS.
+   - Expected: AD16 stops, LCD shows "Reset: CMS", and Alarm Logs records RESET WEB.
+4. Wait more than 30 seconds before starting Test 3.
+
+Test 3: Flame Alarm + CMS Web Reset (Flame 1 & 2 on D2, D3)
+-----------------------------------------------------------
+1. Trigger flame (5 seconds): Light a lighter ~30 cm in front of Flame Sensor 1 or 2 and hold steady for 5 seconds.
+   - Expected: Uno latches FIRE ALARM (Red LED + piezo + AD16 siren). Within ~2 seconds, CMS displays the "Fire alarm active" banner and Fire Incidents logs a flame incident.
+2. Extinguish and reset from CMS:
+   - Turn off the lighter.
+   - Click Reset alarm in the CMS top bar or alert banner.
+   - Expected: AD16 stops, LCD shows "Reset: CMS", Alarm Logs records RESET WEB, and the green LED returns solid.
+3. Wait more than 30 seconds before starting Test 4.
+
+Test 4: Flame Alarm + Physical Button Reset (D8)
+------------------------------------------------
+1. Trigger flame (5 seconds): Hold a lit lighter ~30 cm from Flame Sensor 1 or 2 for 5 seconds until the AD16 siren latches on.
+2. Extinguish and press the hardware reset button:
+   - Turn off the lighter.
+   - Hold the physical reset button (D8) for 0.3 seconds.
+   - Expected: AD16 stops immediately, LCD shows "Reset: BUTTON", CMS clears the "Fire alarm active" banner, and Alarm Logs records RESET BUTTON.
+
+Quick Reminders During Demo
+-------------------------
+- Always wait more than 30 seconds after any reset before triggering the next danger test. Any trigger inside 30 seconds is suppressed by the CMS cooldown and automatically receives RESET.
+- CMS Trigger test and Test alarm buttons test the browser banner and browser audio only, not the Arduino hardware.
+- If DHT22 shows 0.0 C / --, check DHT22 + (5V), OUT (D4), and - (GND) wiring. No false heat alarm triggers when DHT22 fails reads.
